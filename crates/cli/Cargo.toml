@@ -1,0 +1,16 @@
+[package]
+name = "wident-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Probe PHP, Laravel, and SSH targets"
+
+[[bin]]
+name = "wident"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+wident-core = { path = "../core" }
+wident-remote = { path = "../remote" }
+wident-runner = { path = "../runner" }

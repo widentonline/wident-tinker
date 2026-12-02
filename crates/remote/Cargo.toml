@@ -1,0 +1,11 @@
+[package]
+name = "wident-remote"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SSH sessions for remote PHP probes and runs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+wident-runner = { path = "../runner" }
