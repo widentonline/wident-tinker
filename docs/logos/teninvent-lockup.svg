@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="96" viewBox="0 0 460 96" fill="none">
+  <rect width="460" height="96" rx="16" fill="#0a0b12"/>
+  <g transform="translate(18 16)">
+    <defs>
+      <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#818cf8"/>
+        <stop offset=".5" stop-color="#a78bfa"/>
+        <stop offset="1" stop-color="#67e8f9"/>
+      </linearGradient>
+    </defs>
+    <g stroke="url(#g)" stroke-width="2.4" stroke-linecap="round">
+      <path d="M32 32 L32 13"/>
+      <path d="M32 32 L48.5 22"/>
+      <path d="M32 32 L51 35.5"/>
+      <path d="M32 32 L41 50"/>
+      <path d="M32 32 L19.5 47.5"/>
+      <path d="M32 32 L13 27.5"/>
+    </g>
+    <circle cx="32" cy="32" r="5.6" fill="url(#g)"/>
+    <circle cx="32" cy="13" r="3.6" fill="#818cf8"/>
+    <circle cx="48.5" cy="22" r="3" fill="#a78bfa"/>
+    <circle cx="51" cy="35.5" r="4" fill="#67e8f9"/>
+    <circle cx="41" cy="50" r="3.2" fill="#a78bfa"/>
+    <circle cx="19.5" cy="47.5" r="3.8" fill="#818cf8"/>
+    <circle cx="13" cy="27.5" r="2.8" fill="#67e8f9"/>
+  </g>
+  <text x="108" y="58" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#f8fafc" letter-spacing="1.4">TEN INVENT</text>
+</svg>
