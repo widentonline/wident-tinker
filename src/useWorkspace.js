@@ -1,41 +1,72 @@
 import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import { listPhp, listSshHosts, probeLocal, probeSsh, runLocal, runSsh } from "./lib/api.js";
-import { loadHistory, rememberHistory } from "./lib/history.js";
+import { rememberHistory } from "./lib/history.js";
+import { indentCode as formatIndent } from "./lib/indentCode.js";
 import { loadList, saveList } from "./lib/localStore.js";
-import { missingSession } from "./lib/sshSessions.js";
+import { findConnection, missingSession } from "./lib/sshSessions.js";
 import { runSource } from "./lib/runSource.js";
+import { isTabletShell } from "./lib/shell.js";
 import { sshRequest } from "./lib/sshRequest.js";
+import { sessionName } from "./lib/workTabs.js";
 import useSshSessions from "./useSshSessions.js";
+import useWorkTabs from "./useWorkTabs.js";
 
 const RECENT_KEY = "wident-recent";
 const SNIPPET_KEY = "wident-snippets";
 
 export default function useWorkspace() {
+  const tablet = isTabletShell();
   const sessions = useSshSessions();
-  const [path, setPath] = useState("");
-  const [code, setCode] = useState("return 1 + 1;\n");
+  const work = useWorkTabs(tablet);
+  const tab = work.active;
   const [phpList, setPhpList] = useState([]);
   const [hosts, setHosts] = useState([]);
-  const [mode, setMode] = useState("local");
-  const [probe, setProbe] = useState(null);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState("");
   const [recent, setRecent] = useState(() => loadList(RECENT_KEY));
-  const [history, setHistory] = useState(loadHistory);
   const [snippets, setSnippets] = useState(() => loadList(SNIPPET_KEY));
   const [snippetTitle, setSnippetTitle] = useState("");
-  const [selection, setSelection] = useState("");
+
+  useEffect(() => {
+    if (!("__TAURI_INTERNALS__" in window)) {
+      return undefined;
+    }
+    const subscription = listen("about-open", () => setPanel("about"));
+    return () => {
+      subscription.then((stop) => stop());
+    };
+  }, []);
 
   useEffect(() => {
     if (!("__TAURI_INTERNALS__" in window)) {
       return;
     }
-    listPhp().then(setPhpList).catch((err) => setError(messageOf(err)));
-    listSshHosts().then(setHosts).catch((err) => setError(messageOf(err)));
-  }, []);
+    if (!tablet) {
+      listPhp().then(setPhpList).catch((err) => work.patch(tab.id, { error: messageOf(err) }));
+    }
+    listSshHosts().then(setHosts).catch((err) => work.patch(tab.id, { error: messageOf(err) }));
+  }, [tablet]);
+
+  useEffect(() => {
+    sessions.setSelectedId(tab.connectionId || "");
+    sessions.setActiveId(tab.connectionId || "");
+  }, [tab.id]);
+
+  useEffect(() => {
+    const connection = findConnection(sessions.store, tab.connectionId);
+    if (!connection || tab.titleCustom) {
+      return;
+    }
+    const title = sessionName(tab, connection);
+    if (title !== tab.title) {
+      work.patch(tab.id, { title });
+    }
+  }, [sessions.store, tab.connectionId, tab.titleCustom, tab.mode]);
+
+  function patch(partial) {
+    work.patch(tab.id, partial);
+  }
 
   function togglePanel(next) {
     setPanel((current) => (current === next ? "" : next));
@@ -49,8 +80,53 @@ export default function useWorkspace() {
     });
   }
 
+  function setCode(code) {
+    patch({ code });
+  }
+
+  function setPath(path) {
+    patch((current) => ({
+      path,
+      title: current.titleCustom ? current.title : sessionName({ ...current, path }, bound(current)),
+    }));
+  }
+
+  function setSelection(selection) {
+    patch({ selection });
+  }
+
+  function chooseMode(next) {
+    const mode = tablet ? "ssh" : next;
+    patch((current) => ({
+      mode,
+      title: current.titleCustom ? current.title : sessionName({ ...current, mode }, bound(current)),
+    }));
+  }
+
+  function setOutputTab(outputTab) {
+    patch({ outputTab });
+  }
+
+  function setLogsOpen(logsOpen) {
+    patch({ logsOpen });
+  }
+
+  function indentCode() {
+    patch((current) => ({ code: formatIndent(current.code) }));
+  }
+
+  function renameTab(id, title) {
+    work.patch(id, (current) => {
+      const trimmed = title.trim();
+      if (!trimmed) {
+        return { title: sessionName(current, findConnection(sessions.store, current.connectionId)), titleCustom: false };
+      }
+      return { title: trimmed, titleCustom: true };
+    });
+  }
+
   async function browse() {
-    setError("");
+    patch({ error: "" });
     const selected = await open({ directory: true, multiple: false });
     if (typeof selected !== "string") {
       return;
@@ -65,20 +141,22 @@ export default function useWorkspace() {
   }
 
   async function inspectLocal(nextPath) {
-    if (!nextPath.trim()) {
+    const id = tab.id;
+    if (tablet || !nextPath.trim()) {
       return;
     }
-    setError("");
-    setBusy(true);
+    work.patch(id, { error: "", busy: true });
     try {
-      setProbe(await probeLocal(nextPath));
-      setMode("local");
+      const report = await probeLocal(nextPath);
+      work.patch(id, (current) => ({
+        probe: report,
+        mode: "local",
+        busy: false,
+        title: current.titleCustom ? current.title : sessionName({ ...current, path: nextPath, mode: "local" }, null),
+      }));
       remember(nextPath);
     } catch (err) {
-      setProbe(null);
-      setError(messageOf(err));
-    } finally {
-      setBusy(false);
+      work.patch(id, { probe: null, error: messageOf(err), busy: false });
     }
   }
 
@@ -101,19 +179,22 @@ export default function useWorkspace() {
   }
 
   async function openSession(session, closeOnSuccess) {
+    const id = tab.id;
     const problem = missingSession(session);
     if (problem) {
       sessions.setNotice(problem);
       return;
     }
-    setError("");
-    setBusy(true);
-    setMode("ssh");
+    work.patch(id, { error: "", busy: true, mode: "ssh", connectionId: session.id });
     sessions.setActiveId(session.id);
     try {
       const report = await probeSsh(requestFor(session, ""));
-      setResult(report);
-      setProbe(report.project);
+      work.patch(id, (current) => ({
+        result: report,
+        probe: report.project,
+        busy: false,
+        title: current.titleCustom ? current.title : sessionName({ ...current, mode: "ssh", connectionId: session.id }, session),
+      }));
       const version = report.project?.laravel_version;
       sessions.setNotice(version ? `Connected. Laravel ${version}.` : "Connected.");
       if (closeOnSuccess) {
@@ -121,74 +202,82 @@ export default function useWorkspace() {
       }
     } catch (err) {
       sessions.setNotice(messageOf(err));
-      setError(messageOf(err));
-    } finally {
-      setBusy(false);
+      work.patch(id, { error: messageOf(err), busy: false });
     }
   }
 
   async function run() {
-    const source = runSource(code, selection);
-    setError("");
-    if (mode === "ssh") {
-      const session = sessions.active;
+    const id = tab.id;
+    const source = runSource(tab.code, tab.selection);
+    work.patch(id, { error: "" });
+    if (tablet || tab.mode === "ssh") {
+      const session = bound(tab);
       if (!session || missingSession(session)) {
         setPanel("ssh");
-        setError("Choose a saved SSH connection with a remote folder.");
+        work.patch(id, { error: "Choose a saved SSH connection with a remote folder." });
         return;
       }
-      await execute(runSsh(requestFor(session, source)), source);
+      await execute(id, runSsh(requestFor(session, source)), source);
       return;
     }
-    if (!path.trim()) {
+    if (!tab.path.trim()) {
       setPanel("folder");
-      setError("Choose a project directory first.");
+      work.patch(id, { error: "Choose a project directory first." });
       return;
     }
-    await execute(runLocal(path, source), source);
+    await execute(id, runLocal(tab.path, source), source);
   }
 
-  async function execute(pending, source) {
-    setBusy(true);
+  async function execute(id, pending, source) {
+    work.patch(id, { busy: true });
     try {
       const report = await pending;
-      setResult(report);
-      setHistory((current) => rememberHistory(current, source));
+      work.patch(id, (current) => ({
+        result: report,
+        history: rememberHistory(current.history, source),
+        busy: false,
+      }));
     } catch (err) {
-      setError(messageOf(err));
-    } finally {
-      setBusy(false);
+      work.patch(id, { error: messageOf(err), busy: false });
     }
   }
 
   function recall(item) {
-    setCode(item.code);
+    patch({ code: item.code });
     setPanel("");
   }
 
   function saveSnippet() {
-    const title = snippetTitle.trim() || code.trim().split("\n")[0].slice(0, 42) || "Snippet";
+    const title = snippetTitle.trim() || tab.code.trim().split("\n")[0].slice(0, 42) || "Snippet";
     setSnippets((current) => {
-      const next = [{ id: String(Date.now()), title, code }, ...current].slice(0, 30);
+      const next = [{ id: String(Date.now()), title, code: tab.code }, ...current].slice(0, 30);
       saveList(SNIPPET_KEY, next);
       return next;
     });
     setSnippetTitle("");
   }
 
+  function bound(current = tab) {
+    return findConnection(sessions.store, current.connectionId);
+  }
+
   return {
-    browse, busy, changeConnection: sessions.changeConnection, code, connectSession,
+    browse, busy: tab.busy, changeConnection: sessions.changeConnection, code: tab.code, connectSession, tablet,
     createConnection: sessions.createConnection, createGroup: sessions.createGroup,
-    deleteConnection: sessions.deleteConnection, error, history, hosts, inspectLocal, mode, panel,
-    path, phpList, pickPath, pickSshConfig, probe, recent, result, run, saveSession, saveSnippet,
-    selection, setSelection,
+    deleteConnection: sessions.deleteConnection, error: tab.error, history: tab.history, hosts, inspectLocal, mode: tab.mode, panel,
+    path: tab.path, phpList, pickPath, pickSshConfig, probe: tab.probe, recent, result: tab.result, run, saveSession, saveSnippet,
+    selection: tab.selection, setSelection,
     selectSession: sessions.setSelectedId, selectedSession: sessions.selected,
-    selectedSessionId: sessions.selectedId, setCode, setMode, setPath, setSnippetTitle,
+    selectedSessionId: sessions.selectedId, setCode, setMode: chooseMode, setPath, setSnippetTitle,
     snippetTitle, snippets, sshNotice: sessions.notice, sshStore: sessions.store,
     recall,
     sudoStored: sessions.sudoStored, saveSudoPassword: sessions.saveSudoPassword,
     forgetSudoPassword: sessions.forgetSudoPassword, testSession,
     togglePanel,
+    tabs: work.tabs, tabId: tab.id, openTab: work.open, closeTab: work.close, renameTab, focusTab: work.focus,
+    outputTab: tab.outputTab || "output", logsOpen: Boolean(tab.logsOpen), setOutputTab, setLogsOpen,
+    indentCode,
+    boundSession: bound(),
   };
 }
 

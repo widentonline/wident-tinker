@@ -165,22 +165,55 @@ function wident_log_body(array $files, string $wanted): array
     if ($files === []) {
         return $empty;
     }
-    $chosen = $files[0];
+    $chosen = wident_log_wanted($files, $wanted);
+    usort($chosen, static fn (array $a, array $b): int => ($a['mtime'] <=> $b['mtime']));
+    $parts = [];
+    $paths = [];
+    $truncated = false;
+    foreach ($chosen as $file) {
+        $read = wident_log_read($file);
+        $paths[] = $file['path'];
+        $truncated = $truncated || $read['truncated'];
+        $parts[] = '# wident-log '.$file['path']."\n".$read['text'];
+    }
+
+    return [
+        'text' => implode("\n", $parts),
+        'selected' => implode("\n", $paths),
+        'truncated' => $truncated,
+    ];
+}
+
+function wident_log_wanted(array $files, string $wanted): array
+{
+    $paths = array_values(array_filter(
+        array_map('trim', explode("\n", $wanted)),
+        static fn (string $path): bool => $path !== ''
+    ));
+    if ($paths === []) {
+        return [$files[0]];
+    }
+    $chosen = [];
     foreach ($files as $file) {
-        if ($file['path'] === $wanted) {
-            $chosen = $file;
-            break;
+        if (in_array($file['path'], $paths, true)) {
+            $chosen[] = $file;
         }
     }
-    $real = $file_real($chosen);
+
+    return $chosen === [] ? [$files[0]] : $chosen;
+}
+
+function wident_log_read(array $file): array
+{
+    $real = file_real($file);
     if ($real === null) {
-        return ['text' => '', 'selected' => $chosen['path'], 'truncated' => false];
+        return ['text' => '', 'truncated' => false];
     }
     $size = (int) filesize($real);
     $limit = 140000;
     $handle = fopen($real, 'rb');
     if ($handle === false) {
-        return ['text' => '', 'selected' => $chosen['path'], 'truncated' => false];
+        return ['text' => '', 'truncated' => false];
     }
     $truncated = $size > $limit;
     if ($truncated) {
@@ -190,11 +223,7 @@ function wident_log_body(array $files, string $wanted): array
     $text = stream_get_contents($handle);
     fclose($handle);
 
-    return [
-        'text' => is_string($text) ? $text : '',
-        'selected' => $chosen['path'],
-        'truncated' => $truncated,
-    ];
+    return ['text' => is_string($text) ? $text : '', 'truncated' => $truncated];
 }
 
 function file_real(array $file): ?string

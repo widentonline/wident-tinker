@@ -1,4 +1,4 @@
-import { loadList, saveList } from "./localStore.js";
+import { loadList } from "./localStore.js";
 
 const HISTORY_KEY = "wident-history";
 const LIMIT = 30;
@@ -17,7 +17,6 @@ function rememberHistory(current, code) {
     code: source,
     at: Date.now(),
   }, ...current.filter((item) => item.code !== source)].slice(0, LIMIT);
-  saveList(HISTORY_KEY, next);
   return next;
 }
 

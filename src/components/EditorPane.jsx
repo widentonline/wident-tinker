@@ -34,6 +34,10 @@ export default function EditorPane({ code, onChange, onRun, onSelection }) {
           padding: { top: 12 },
           fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
           renderLineHighlight: "line",
+          autoIndent: "full",
+          tabSize: 4,
+          insertSpaces: true,
+          detectIndentation: false,
         }}
       />
     </section>

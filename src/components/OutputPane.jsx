@@ -1,43 +1,33 @@
-import { useState } from "react";
 import CopyButton from "./CopyButton.jsx";
-import DumpView from "./DumpView.jsx";
-import ErrorView from "./ErrorView.jsx";
-import QueryList from "./QueryList.jsx";
+import LogFlyout from "./LogFlyout.jsx";
+import LogsTab from "./LogsTab.jsx";
+import OutputTab from "./OutputTab.jsx";
 import { formatDuration } from "../lib/format.js";
 import { queriesText, resultText } from "../lib/resultText.js";
 
-export default function OutputPane({ result, error }) {
-  const [tab, setTab] = useState("output");
+export default function OutputPane({ result, error, tab, onTab, logsOpen, logs, onCloseLogs }) {
   const output = result?.output || "";
   const queries = result?.queries || [];
+  const logsTab = tab === "logs";
   return (
     <section className="output-pane">
       <div className="output-head">
         <span className="output-tabs">
-          <button type="button" className={tab === "output" ? "active" : ""} onClick={() => setTab("output")}>Output</button>
-          <button type="button" className={tab === "sql" ? "active" : ""} onClick={() => setTab("sql")}>
+          <button type="button" className={tab === "output" ? "active" : ""} onClick={() => onTab("output")}>Output</button>
+          <button type="button" className={tab === "sql" ? "active" : ""} onClick={() => onTab("sql")}>
             SQL{queries.length ? ` ${queries.length}` : ""}
           </button>
+          {logsOpen ? <LogsTab active={logsTab} onOpen={() => onTab("logs")} onClose={onCloseLogs} /> : null}
         </span>
-        <span className="output-tools">
-          <CopyButton text={resultText(result)} label="Copy result" />
-          <CopyButton text={queriesText(queries)} label="Copy SQL" />
-          <span>{formatDuration(result?.duration_ms)}</span>
-        </span>
+        {logsTab ? null : (
+          <span className="output-tools">
+            <CopyButton text={resultText(result)} label="Copy result" />
+            <CopyButton text={queriesText(queries)} label="Copy SQL" />
+            <span>{formatDuration(result?.duration_ms)}</span>
+          </span>
+        )}
       </div>
-      {error ? <p className="error">{error}</p> : null}
-      {result?.notice ? <p className="error">{result.notice}</p> : null}
-      {tab === "sql" ? <QueryList queries={queries} /> : <OutputBody result={result} output={output} />}
+      {logsTab ? <LogFlyout report={logs.report} error={logs.error} loading={logs.loading} onOpen={logs.load} /> : <OutputTab tab={tab} result={result} error={error} output={output} queries={queries} />}
     </section>
   );
-}
-
-function OutputBody({ result, output }) {
-  if (result?.error) {
-    return <ErrorView error={result.error} />;
-  }
-  if (result?.format === "html") {
-    return <DumpView html={output} />;
-  }
-  return <pre>{output || "Run some PHP."}</pre>;
 }

@@ -15,19 +15,23 @@ function registerPhpSnippet(monaco) {
   const known = monaco.languages.getLanguages().some((language) => language.id === "php-snippet");
   if (!known) {
     monaco.languages.register({ id: "php-snippet" });
-    monaco.languages.setLanguageConfiguration("php-snippet", {
-      comments: { lineComment: "//", blockComment: ["/*", "*/"] },
-      brackets: [["{", "}"], ["[", "]"], ["(", ")"]],
-      autoClosingPairs: [
-        { open: "{", close: "}" },
-        { open: "[", close: "]" },
-        { open: "(", close: ")" },
-        { open: '"', close: '"' },
-        { open: "'", close: "'" },
-      ],
-    });
     monaco.languages.setMonarchTokensProvider("php-snippet", monarch());
   }
+  monaco.languages.setLanguageConfiguration("php-snippet", {
+    comments: { lineComment: "//", blockComment: ["/*", "*/"] },
+    brackets: [["{", "}"], ["[", "]"], ["(", ")"]],
+    autoClosingPairs: [
+      { open: "{", close: "}" },
+      { open: "[", close: "]" },
+      { open: "(", close: ")" },
+      { open: '"', close: '"' },
+      { open: "'", close: "'" },
+    ],
+    indentationRules: {
+      increaseIndentPattern: /^.*(\{[^}"'`]*|\([^)"'`]*|\[[^\]"'`]*)$/,
+      decreaseIndentPattern: /^\s*[}\])]/,
+    },
+  });
   monaco.editor.defineTheme("wident-dark", theme());
 }
 

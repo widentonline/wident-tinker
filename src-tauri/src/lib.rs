@@ -1,7 +1,9 @@
 mod commands;
+mod menu;
 mod secrets;
 
 use commands::logs::logs_local;
+use commands::open::open_link;
 use commands::php::list_php;
 use commands::probe::probe_local;
 use commands::run::run_local;
@@ -12,6 +14,10 @@ use commands::ssh::{list_ssh_hosts, logs_ssh, probe_ssh, run_ssh};
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            menu::install(app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             list_php,
             probe_local,
@@ -19,6 +25,7 @@ pub fn run() {
             list_ssh_hosts,
             logs_local,
             logs_ssh,
+            open_link,
             probe_ssh,
             run_ssh,
             store_sudo_password,

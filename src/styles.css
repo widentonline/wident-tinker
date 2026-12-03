@@ -20,9 +20,70 @@ html, body, #root, .app {
 
 .stage {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
+  min-height: 0;
   position: relative;
+}
+
+.work-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 36px;
+  padding: 0 6px;
+  overflow-x: auto;
+  background: #15181e;
+  border-bottom: 1px solid #2c3340;
+}
+
+.work-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  min-width: 0;
+  padding: 0 4px 0 12px;
+  border-radius: 0;
+  background: transparent;
+  color: #9aa3b2;
+  cursor: pointer;
+}
+
+.work-tab.active {
+  background: #192436;
+  color: #f4f7fb;
+}
+
+.work-tab span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-tab .tab-close,
+.work-tabs .work-add {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #8b95a8;
+}
+
+.work-tab .tab-close:hover,
+.work-tabs .work-add:hover {
+  background: #2a3140;
+  color: #ffffff;
+}
+
+.work-tab-name {
+  flex: none;
+  width: 140px;
+  padding: 2px 6px;
 }
 
 .rail {
@@ -33,6 +94,14 @@ html, body, #root, .app {
   padding: 8px 0;
   background: #1a1d24;
   border-right: 1px solid #343b49;
+}
+
+.rail-tools {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
 }
 
 .rail-btn {
@@ -357,7 +426,58 @@ button:disabled { opacity: 0.6; cursor: wait; }
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
   min-height: 0;
+  overflow: hidden;
+}
+
+.app.tablet {
+  grid-template-columns: 64px minmax(0, 1fr);
   height: 100%;
+  overflow: hidden;
+}
+
+.app.tablet .stage {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app.tablet .panes {
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app.tablet .rail-btn {
+  width: 52px;
+  height: 52px;
+}
+
+.app.tablet .panes {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+}
+
+.app.tablet .editor-pane {
+  border-right: 0;
+  border-bottom: 1px solid #2c3340;
+}
+
+.app.tablet .conn-window {
+  width: min(1040px, calc(100% - 16px));
+  height: min(760px, calc(100% - 16px));
+}
+
+@media (max-width: 900px) {
+  .app.tablet .conn-body {
+    flex-direction: column;
+  }
+
+  .app.tablet .conn-list {
+    width: auto;
+    max-height: 220px;
+    border-right: 0;
+    border-bottom: 1px solid #343b49;
+  }
 }
 
 .editor-pane, .output-pane { min-height: 0; min-width: 0; height: 100%; }
@@ -515,6 +635,98 @@ button:disabled { opacity: 0.6; cursor: wait; }
 }
 .copy-btn:disabled { opacity: 0.45; cursor: default; }
 
+.about-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.about-window {
+  width: min(560px, calc(100% - 32px));
+  padding: 0 28px 24px;
+  background: #1c212b;
+  border: 1px solid #3a4354;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.about-window header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -28px 4px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #343b49;
+  color: #8b95a8;
+  font-size: 13px;
+}
+
+.about-window header button,
+.about-team a {
+  color: #d7deea;
+  text-decoration: none;
+}
+
+.about-mark {
+  margin: 18px 0 0;
+  font-weight: 750;
+  font-size: 44px;
+  letter-spacing: -0.04em;
+  color: #f4f7fb;
+}
+
+.about-bracket { color: #ff4f9a; }
+.about-slash { color: #7dffd4; }
+
+.about-window h2 { margin: 2px 0 0; font-size: 22px; }
+
+.about-version {
+  margin: 4px 0 0;
+  color: #8b95a8;
+  font-size: 13px;
+}
+
+.about-repo { margin: 6px 0 12px; }
+.about-repo a { color: #7dffd4; text-decoration: none; }
+.about-repo a:hover, .about-team a:hover { text-decoration: underline; }
+
+.about-lead {
+  margin: 0 auto 18px;
+  max-width: 38em;
+  color: #c5cedb;
+  line-height: 1.45;
+}
+
+.about-teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.about-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px 12px;
+  border: 1px solid #343b49;
+  border-radius: 12px;
+  background: #12151c;
+}
+
+.about-team img { height: 46px; width: auto; max-width: 100%; }
+
+.about-team a[href^="mailto"] { color: #8b95a8; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .about-teams { grid-template-columns: 1fr; }
+}
+
 .queries li {
   display: flex;
   flex-direction: column;
@@ -558,23 +770,86 @@ button.rail-btn:hover {
   color: #ffffff;
 }
 
-.logs-flyout { width: min(560px, calc(100% - 24px)); }
-
-.log-head, .log-files { display: flex; align-items: center; gap: 8px; }
-.log-head { justify-content: space-between; }
-.log-head h2 { margin: 0; }
-.log-head button, .log-files button, .log-entry button { width: auto; }
-
-.log-channel, .log-note { margin: 0; color: #8b95a8; font-size: 12px; }
-
-.log-files { flex-wrap: wrap; }
-.log-files button.active { background: #2a3140; color: #ffffff; }
-
-.log-scroll {
+.log-pane {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+  padding: 8px 12px 12px;
+  overflow: hidden;
+}
+
+.output-tab-logs { display: flex; align-items: center; }
+.output-tabs .tab-close { padding: 0 4px; color: #8b95a8; }
+
+.log-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.log-head h2 { margin: 0; }
+.log-head button, .log-entry button { width: auto; }
+
+.log-channel, .log-note { margin: 0; color: #8b95a8; font-size: 12px; }
+
+.log-file-menu { position: relative; }
+.log-file-menu > button { width: 100%; text-align: left; }
+.log-file-list {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 6px;
+  background: #101319;
+  border: 1px solid #3a4354;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.log-file-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  color: #e7ecf3;
+  font-size: 13px;
+}
+.log-file-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #7dffd4;
+}
+.log-search-row { display: flex; align-items: center; gap: 8px; flex: none; }
+.log-search { flex: 1; width: auto; }
+.log-message mark { background: #5b4a1e; color: #ffe7a3; }
+
+.log-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  flex: none;
+}
+.log-tabs button {
+  width: auto;
+  flex: none;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #b7c0ce;
+  white-space: nowrap;
+}
+.log-tabs button.active { background: #2a3140; color: #ffffff; }
+
+.log-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
 }
 
 .log-entry {
@@ -582,7 +857,10 @@ button.rail-btn:hover {
   border-left: 3px solid #3a4354;
   background: #151922;
 }
-.log-entry header { display: flex; gap: 8px; color: #8b95a8; font-size: 11px; }
+.log-entry header { display: flex; align-items: center; gap: 8px; color: #8b95a8; font-size: 11px; }
+.log-file-name { margin-left: auto; }
+.log-entry header .copy-btn { margin-left: auto; flex: none; }
+.log-entry .log-file-name + .copy-btn { margin-left: 0; }
 .log-entry.ERROR, .log-entry.CRITICAL, .log-entry.ALERT, .log-entry.EMERGENCY { border-color: #e15a4a; }
 .log-entry.ERROR header span, .log-entry.CRITICAL header span, .log-entry.ALERT header span, .log-entry.EMERGENCY header span { color: #ff8b80; }
 .log-entry.WARNING { border-color: #d9a441; }
@@ -591,11 +869,12 @@ button.rail-btn:hover {
 .log-entry.INFO header span, .log-entry.NOTICE header span { color: #78deff; }
 .log-entry.DEBUG header span { color: #8b95a8; }
 
-.logs-flyout .log-message, .logs-flyout .log-trace {
+.log-pane .log-message, .log-pane .log-trace, .output-pane .log-message, .output-pane .log-trace { flex: none; }
+.log-pane .log-message, .log-pane .log-trace {
   margin: 4px 0 0;
   white-space: pre-wrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   line-height: 1.45;
 }
-.logs-flyout .log-trace { color: #b7c0ce; }
+.log-pane .log-trace { color: #b7c0ce; }

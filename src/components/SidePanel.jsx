@@ -1,13 +1,14 @@
+import AboutFlyout from "./AboutFlyout.jsx";
 import ConnectionManager from "./ConnectionManager.jsx";
 import FolderFlyout from "./FolderFlyout.jsx";
 import HistoryFlyout from "./HistoryFlyout.jsx";
-import LogFlyout from "./LogFlyout.jsx";
 import RuntimeFlyout from "./RuntimeFlyout.jsx";
 import SnippetFlyout from "./SnippetFlyout.jsx";
-import useLogs from "../useLogs.js";
 
 export default function SidePanel({ workspace }) {
-  const logs = useLogs(workspace);
+  if (workspace.tablet && (workspace.panel === "folder" || workspace.panel === "runtime")) {
+    return null;
+  }
   if (workspace.panel === "folder") {
     return (
       <FolderFlyout
@@ -46,8 +47,8 @@ export default function SidePanel({ workspace }) {
       />
     );
   }
-  if (workspace.panel === "logs") {
-    return <LogFlyout report={logs.report} error={logs.error} loading={logs.loading} onOpen={logs.load} />;
+  if (workspace.panel === "about") {
+    return <AboutFlyout onClose={() => workspace.togglePanel("about")} />;
   }
   return null;
 }
